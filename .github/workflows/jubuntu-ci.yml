@@ -1,0 +1,47 @@
+name: Jubuntu CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Jubuntu shell scripts
+        run: |
+          bash -n install
+          bash -n install.sh
+          bash -n setup.sh
+          bash -n bin/jubuntu
+
+      - name: Check required files exist
+        run: |
+          test -f manifest.conf
+          test -f data/apt-core.txt
+          test -f README.md
+          test -d config
+          test -d dotfiles
+
+      - name: Count apt-core packages
+        run: |
+          count=$(grep -v '^#' data/apt-core.txt | grep -v '^[[:space:]]*$' | wc -l)
+          echo "apt-core packages: $count"
+          test "$count" -ge 60
+          test "$count" -le 100
+
+  dry-run:
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install bash dependencies for dry-run
+        run: apt-get update -qq && apt-get install -y -qq git curl
+
+      - name: Dry-run Jubuntu setup
+        run: bash setup.sh --dry-run
